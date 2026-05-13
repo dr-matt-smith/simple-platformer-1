@@ -66,7 +66,7 @@ export function registerGameScene() {
 
     let score = 0;
     const scoreLabel = add([
-      text("coins: 0", { size: 18, font: "monospace" }),
+      text("coins: 0", { size: 32, font: "monospace" }),
       pos(12, 10),
       color(236, 235, 230),
       fixed(),

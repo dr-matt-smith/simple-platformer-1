@@ -2,7 +2,7 @@ export function registerWinScene() {
   scene("win", (score) => {
     add([
       text(`you got all ${score} coins!\n\npress R to play again`, {
-        size: 22, align: "center",
+        size: 48, align: "center",
       }),
       pos(center()),
       anchor("center"),
