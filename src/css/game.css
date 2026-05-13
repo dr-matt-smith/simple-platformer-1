@@ -1,0 +1,7 @@
+#game {
+  /* Kaplay injects a canvas inside this element. */
+  border: 1px solid #2a2a2e;
+  border-radius: 4px;
+  overflow: hidden;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6);
+}
