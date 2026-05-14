@@ -2,6 +2,7 @@ import    kaplay from "kaplay";
 import "../css/layout.css";
 import "../css/game.css";
 import { GRAVITY } from "./constants.js";
+import { logEvent } from "./logger.js";
 import { registerGameScene } from "./scenes/game.js";
 import { registerWinScene } from "./scenes/win.js";
 import { registerLoseScene } from "./scenes/lose.js";
@@ -17,8 +18,10 @@ const k = kaplay({
 
 Object.assign(globalThis, k);
 
-loadSprite("bean", "/assets/bean.png");
-loadSound("coin",  "/assets/coin.mp3");
+loadSprite("bean",  "/assets/bean.png");
+loadSprite("coin",  "/assets/coin.png");
+loadSprite("spike", "/assets/spike.png");
+loadSound( "coin",  "/assets/coin.mp3");
 
 setGravity(GRAVITY);
 
@@ -26,4 +29,5 @@ registerGameScene();
 registerWinScene();
 registerLoseScene();
 
+logEvent("session:start", { ua: navigator.userAgent });
 go("game");
