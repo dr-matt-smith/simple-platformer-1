@@ -4,6 +4,7 @@ import {
   TILE,
   LEVEL_COLS,
 } from "../constants.js";
+
 import { LEVEL_MAP, tileRecipes, findSpawn } from "../level.js";
 import { logEvent, setScene } from "../logger.js";
 

@@ -6,3 +6,4 @@ test-results/
 playwright-report/
 tests/output/
 tests/screenshots/
+screenshots/
