@@ -127,3 +127,48 @@ test("clearing a level advances to the next (level 2 loads)", async ({ page }) =
   expect(level2Start).toBeTruthy();
   expect(level2Start.data.totalCoins).toBeGreaterThan(0);
 });
+
+// Regression: a fast fall must not tunnel through a thin (14px) platform.
+// Pre-fix, the y axis teleported then tested overlap at the destination,
+// so a ~37px/frame fall skipped clean over a 14px platform. The swept
+// resolution tests the crossing instead and is speed-independent.
+test("fast fall lands on a thin platform (no tunneling)", async ({ page }) => {
+  await page.goto("/");
+  await waitForReady(page);
+  await startGame(page);
+
+  // Isolate the physics: replace the level with a single thin platform,
+  // no coins/spikes, then drop the player onto it from well above at a
+  // high downward velocity. The real game loop keeps driving
+  // Player.update, so this exercises the actual swept resolution.
+  await page.evaluate(async () => {
+    const { Platform } = await import("/js/entities/platform.js");
+    const g = window.__game;
+    const s = g.scene;
+    const plat = new Platform(300, 250, 20, 14, "platform");
+    s.platforms = [plat];
+    s.coins  = [];
+    s.spikes = [];
+    const p = s.player;
+    p.x  = plat.x;            // fully horizontally over the platform
+    p.y  = plat.y - 220;      // start 220px above
+    p.vx = 0;
+    p.vy = 1100;              // fast fall — pre-fix this tunnels 14px
+    p.onGround = false;
+    window.__regr = { targetY: plat.y - p.h };
+  });
+
+  await page.waitForFunction(() => {
+    const p = window.__game.scene && window.__game.scene.player;
+    return p && p.onGround === true;
+  }, { timeout: 5_000 });
+
+  const res = await page.evaluate(() => {
+    const p = window.__game.scene.player;
+    return { y: p.y, onGround: p.onGround, target: window.__regr.targetY };
+  });
+
+  // Landed exactly on top of the thin platform, not tunneled past it.
+  expect(res.onGround).toBe(true);
+  expect(Math.abs(res.y - res.target)).toBeLessThan(1.5);
+});
