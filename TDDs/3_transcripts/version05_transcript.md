@@ -81,9 +81,62 @@ Flagged one item not in the resolved decisions: `splitLevel` enforces max width 
 
 ---
 
+## 6. Commit v5 docs + transcripts; resolve the v3 question
+
+**User:** altogether is fine *(re: committing the v5 design, v5 plan, and the two transcripts)* — then later **1** *(choosing "leave v3 as-is, no transcript")*
+
+**Assistant:** Committed the v5 design doc, v5 implementation plan, and the v4/v5 transcripts together as `b20632d` ("version 5 docs + v4/v5 transcripts"). Confirmed the v3 decision: no v3 transcript will be created or reconstructed; the v3 design doc and implementation plan remain the record of what was built.
+
+---
+
+## 7. Implement version 5
+
+**User:** implement version 5
+
+**Assistant:** Created 7 tracking tasks and executed the plan. Decided to proceed *without* the row-count assertion (the one unconfirmed open question), sticking strictly to the resolved decisions, and flagged that.
+
+- **Level files:** `level1.txt` (v4 map verbatim) and a new `level2.txt` — a rightward-ascending staircase (5 climbing coins + 2 ground coins) with four lethal ground-row spike pits forcing jumps.
+- **`level.js`:** deleted `LEVEL_MAP`; added `LEVELS` manifest and `splitLevel()` (LF/CRLF split, drop one trailing blank, pad short rows + `console.warn`, throw on over-long). `parseLevel` untouched.
+- **`core/assets.js`:** added `levels` map, `loadLevel()` (fetch + HTTP-error throw), `level()` getter.
+- **`main.js`:** preload both levels in the existing `Promise.all`; added a `window.__game` debug handle (consistent with `logger.js`'s existing debug globals).
+- **`scenes/levelIntro.js`:** new — "Level N" splash, 1s auto-advance, SPACE skips.
+- **`scenes/game.js`:** `levelIndex` ctor arg; resolves level text in `enter()`; win path branches (next → `LevelIntroScene`, last → `WinScene`); lose/`R` carry the index; HUD shows `coins: N   level: N`.
+- **`scenes/title.js` / `lose.js`:** title → level-1 intro; lose retries the same level with no intro.
+- **`tests/game.spec.js`:** `startGame` handles the intro (double SPACE, auto-advance fallback); new progression test jumps to the level-2 intro via `window.__game` and asserts a `game:start` with `data.level === 2` — exercising `level2.txt → splitLevel → parseLevel` for real instead of flaky scripted play.
+- **`README.md`:** updated layout section.
+
+Verification: `vite build` passed (~10 kB); all 4 Playwright tests green incl. progression; screenshots confirmed both levels and the HUD; level files copied into `dist/`. Node-tested all five fail-loud / pad-warn paths (valid parse, short→pad+warn, over-long→throw, missing `@`→throw, unknown char→throw). Flagged two deviations to the user: the added `window.__game` debug global, and that the row-count assertion was deliberately *not* added pending confirmation.
+
+---
+
+## 8. Add the row-count check
+
+**User:** add the row count check please
+
+**Assistant:** Added `rows.length === LEVEL_ROWS` enforcement to `splitLevel` (imports `LEVEL_ROWS`; throws `"<name>: N rows (expected 20)"` after dropping one trailing blank line). Width stays forgiving via padding; height does not. Verified: both real levels still parse (20 rows); too-short (2) and too-long (21) files throw; `vite build` passed (10.06 kB); all 4 Playwright tests still green. Synced the TDDs — added the row-count decision to the v5 design's **Resolved decisions** and marked the corresponding open question resolved in the v5 implementation plan.
+
+---
+
+## 9. Commit v5 implementation
+
+**User:** commit it as one commit
+
+**Assistant:** Staged all 13 v5 files by path and committed as `99fd71e` ("version 5 — two levels from external files"): implementation + level files + synced TDD docs in a single commit. Working tree clean.
+
+---
+
+## 10. This transcript
+
+**User:** create version 5 transcript
+
+**Assistant:** Extended this existing `version05_transcript.md` (which previously covered only the design/planning conversation) with the implementation sections §6–§9 and this note, rather than creating a duplicate file.
+
+---
+
 ## State of v5 at end of transcript
 
-- **Design:** `version05_design.md` — full design with a **Resolved decisions** section (6 locked choices). *Uncommitted.*
-- **Implementation plan:** `version05_implementation_plan.md` — 9-step plan, `level1.txt` matched to current `level.js`. *Uncommitted.*
-- **Code:** v5 not yet implemented — no `levels/` files, `level.js` still hardcoded, no `LevelIntroScene`.
-- **Open implementation-time item:** whether `splitLevel` should also assert `rows.length === LEVEL_ROWS` (not in resolved decisions; awaiting confirmation).
+- **Design & plan:** `version05_design.md` (7 resolved decisions incl. row-count) and `version05_implementation_plan.md` — both committed, in sync with the code.
+- **Code:** v5 fully implemented and committed. Two levels from external `assets/levels/*.txt`; `LEVELS` manifest + `splitLevel()` (pad-and-warn on short rows; fail loudly on over-long rows, wrong row count, unknown chars, missing `@`); `loadLevel()` in `AssetLoader`; level-indexed `GameScene` with `LevelIntroScene`; level1 → intro → level2 → win; death retries the current level; HUD shows the level number.
+- **Tests:** 4 Playwright tests green, including a real level-2 load via the progression test.
+- **Commits:** `b20632d` (v5 docs + transcripts), `99fd71e` (v5 implementation + doc sync).
+- **Notable deviation from plan:** added a `window.__game` debug global (not in the plan; consistent with existing debug-global convention) to support a reliable progression test.
