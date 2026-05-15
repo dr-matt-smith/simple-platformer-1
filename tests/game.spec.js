@@ -10,45 +10,53 @@ const OUTPUT_DIR = resolve(__dirname, "output");
 mkdirSync(SHOTS_DIR,  { recursive: true });
 mkdirSync(OUTPUT_DIR, { recursive: true });
 
-// Helper: wait for kaplay to finish booting (canvas appended + initial sprite frame drawn).
-async function waitForGameReady(page) {
+// Wait for the title scene to be drawn (assets loaded + first frame run).
+// We detect this by polling for a non-empty session-start log entry.
+async function waitForReady(page) {
   await page.waitForFunction(() => {
-    const canvas = document.querySelector("#game canvas");
-    return canvas && canvas.width > 0;
+    const log = window.getGameLog ? window.getGameLog() : [];
+    return log.some(e => e.type === "session:start");
   }, { timeout: 10_000 });
-  // One extra frame for the initial sprite draw.
+  await page.waitForTimeout(100);
+}
+
+// Advance from title scene into game scene.
+async function startGame(page) {
+  await page.locator("#game").click();
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => {
+    const log = window.getGameLog ? window.getGameLog() : [];
+    return log.some(e => e.type === "game:start");
+  }, { timeout: 5_000 });
+  // Give the freshly-spawned player a few frames to fall onto the ground
+  // before the test issues jump/movement inputs.
   await page.waitForTimeout(200);
 }
 
 test.beforeEach(async ({ page }) => {
-  // Clear the persisted log before each test so we get a clean slice.
   await page.addInitScript(() => {
     try { localStorage.removeItem("gameLog"); } catch {}
   });
 });
 
-test("game loads and renders", async ({ page }) => {
+test("game loads and renders title", async ({ page }) => {
   await page.goto("/");
-  await waitForGameReady(page);
+  await waitForReady(page);
 
   await expect(page.locator("h1")).toContainText("coin run");
-  await expect(page.locator("#game canvas")).toBeVisible();
+  await expect(page.locator("canvas#game")).toBeVisible();
 
-  await page.screenshot({ path: `${SHOTS_DIR}/01_loaded.png`, fullPage: true });
+  await page.screenshot({ path: `${SHOTS_DIR}/01_title.png`, fullPage: true });
 });
 
 test("player can move and jump (logged)", async ({ page }) => {
   await page.goto("/");
-  await waitForGameReady(page);
+  await waitForReady(page);
+  await startGame(page);
 
-  // Focus the canvas so kaplay's key handlers receive the events.
-  await page.locator("#game canvas").click();
-
-  await page.keyboard.press("Space");
-  await page.waitForTimeout(120);
   await page.keyboard.press("Space");
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${SHOTS_DIR}/02_after_jumps.png`, fullPage: true });
+  await page.screenshot({ path: `${SHOTS_DIR}/02_after_jump.png`, fullPage: true });
 
   await page.keyboard.down("ArrowRight");
   await page.waitForTimeout(800);
@@ -68,10 +76,9 @@ test("player can move and jump (logged)", async ({ page }) => {
 
 test("restart key triggers scene:enter again", async ({ page }) => {
   await page.goto("/");
-  await waitForGameReady(page);
+  await waitForReady(page);
+  await startGame(page);
 
-  // Focus the canvas so kaplay's key handlers receive the events.
-  await page.locator("#game canvas").click();
   await page.keyboard.press("KeyR");
   await page.waitForTimeout(200);
 
@@ -81,6 +88,6 @@ test("restart key triggers scene:enter again", async ({ page }) => {
   const restartEvents = log.filter(e => e.type === "input:restart");
   const sceneEnters   = log.filter(e => e.type === "scene:enter");
   expect(restartEvents.length).toBeGreaterThanOrEqual(1);
-  // Initial enter + post-restart enter
-  expect(sceneEnters.length).toBeGreaterThanOrEqual(2);
+  // title enter + initial game enter + post-restart game enter
+  expect(sceneEnters.length).toBeGreaterThanOrEqual(3);
 });

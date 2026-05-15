@@ -1,108 +1,91 @@
-import {
-  SPEED,
-  JUMP_FORCE,
-  TILE,
-  LEVEL_COLS,
-} from "../constants.js";
+import { Scene } from "../core/scene.js";
+import { CANVAS_W, CANVAS_H, COLOURS } from "../constants.js";
+import { LEVEL_MAP, parseLevel } from "../level.js";
+import { rectsOverlap } from "../core/aabb.js";
+import { logEvent, setScene as logSetScene } from "../logger.js";
+import { WinScene }  from "./win.js";
+import { LoseScene } from "./lose.js";
 
-import { LEVEL_MAP, tileRecipes, findSpawn } from "../level.js";
-import { logEvent, setScene } from "../logger.js";
-
-export function registerGameScene() {
-  scene("game", () => {
-    setScene("game");
+/**
+ * Main gameplay. Builds the level fresh on every `enter()` (so restart
+ * via R produces clean entity state), drives the player update, and
+ * checks the three transition conditions every frame:
+ *
+ *   - all coins collected   → WinScene
+ *   - touched a spike       → LoseScene
+ *   - fell below the canvas → LoseScene
+ *
+ * R restarts the scene mid-run. The score HUD is drawn last so it sits
+ * above any entity that might pass under the top-left corner.
+ */
+export class GameScene extends Scene {
+  enter() {
+    logSetScene("game");
     logEvent("scene:enter");
 
-    const level = addLevel(LEVEL_MAP, {
-      tileWidth: TILE,
-      tileHeight: TILE,
-      tiles: tileRecipes,
-    });
+    const lvl = parseLevel(LEVEL_MAP);
+    this.player     = lvl.player;
+    this.platforms  = lvl.platforms;
+    this.coins      = lvl.coins;
+    this.spikes     = lvl.spikes;
+    this.score      = 0;
+    this.totalCoins = this.coins.length;
 
-    const spawn = findSpawn(LEVEL_MAP);
-    const player = add([
-      sprite("bean"),
-      pos(spawn.x, spawn.y),
-      area(),
-      body({ jumpForce: JUMP_FORCE }),
-      anchor("center"),
-      "player",
-    ]);
+    logEvent("game:start", { totalCoins: this.totalCoins });
+  }
 
-    // addLevel scopes its children under the returned level object, so
-    // top-level get("coin") doesn't see them — use level.get(...) instead.
-    const totalCoins = level.get("coin").length;
-    logEvent("game:start", { totalCoins });
+  update(dt) {
+    this.player.update(dt, this);
 
-    let jumpsLeft = 1;
-    player.onGround(() => { jumpsLeft = 1; });
-
-    let score = 0;
-    const scoreLabel = add([
-      text("coins: 0", { size: 32, font: "monospace" }),
-      pos(12, 10),
-      color(236, 235, 230),
-      fixed(),
-      z(100),
-    ]);
-
-    onKeyDown("left",  () => player.move(-SPEED, 0));
-    onKeyDown("right", () => player.move( SPEED, 0));
-
-    onKeyPress("left",  () => logEvent("input:left"));
-    onKeyPress("right", () => logEvent("input:right"));
-
-    onKeyPress("space", () => {
-      if (player.isGrounded()) {
-        logEvent("input:jump", { kind: "ground", pos: snapPos(player) });
-        player.jump();
-      } else if (jumpsLeft > 0) {
-        logEvent("input:jump", { kind: "double", pos: snapPos(player) });
-        player.jump(JUMP_FORCE * 0.85);
-        jumpsLeft--;
-      } else {
-        logEvent("input:jump", { kind: "ignored", pos: snapPos(player) });
+    for (const c of this.coins) {
+      if (!c.collected && rectsOverlap(this.player, c)) {
+        c.collected = true;
+        this.score++;
+        this.game.assets.play("coin", { volume: 0.4 });
+        logEvent("coin:pickup", { score: this.score, totalCoins: this.totalCoins });
+        if (this.score === this.totalCoins) {
+          logEvent("game:win", { score: this.score });
+          this.game.setScene(new WinScene(this.game, this.score));
+          return;
+        }
       }
-    });
+    }
 
-    onKeyPress("r", () => {
+    for (const s of this.spikes) {
+      if (rectsOverlap(this.player, s)) {
+        logEvent("spike:hit", { score: this.score, pos: this.player.snap() });
+        logEvent("game:lose", { reason: "spike", score: this.score });
+        this.game.setScene(new LoseScene(this.game, this.score));
+        return;
+      }
+    }
+
+    if (this.player.y > CANVAS_H + 50) {
+      logEvent("fall:off-world", { score: this.score });
+      logEvent("game:lose", { reason: "fall", score: this.score });
+      this.game.setScene(new LoseScene(this.game, this.score));
+      return;
+    }
+
+    if (this.game.input.wasPressed("r")) {
       logEvent("input:restart");
-      go("game");
-    });
+      this.game.setScene(new GameScene(this.game));
+    }
+  }
 
-    player.onCollide("coin", (coin) => {
-      destroy(coin);
-      score++;
-      scoreLabel.text = `coins: ${score}`;
-      play("coin", { volume: 0.4 });
-      logEvent("coin:pickup", { score, totalCoins, pos: snapPos(player) });
-      if (score === totalCoins) {
-        logEvent("game:win", { score });
-        go("win", score);
-      }
-    });
+  draw(ctx) {
+    ctx.fillStyle = COLOURS.bg;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-    player.onCollide("spike", () => {
-      shake(8);
-      logEvent("spike:hit", { score, pos: snapPos(player) });
-      logEvent("game:lose", { reason: "spike", score });
-      go("lose", score);
-    });
+    for (const p of this.platforms) p.draw(ctx);
+    for (const c of this.coins) if (!c.collected) c.draw(ctx, this.game.assets);
+    for (const s of this.spikes) s.draw(ctx, this.game.assets);
+    this.player.draw(ctx, this.game.assets);
 
-    const worldWidth = LEVEL_COLS * TILE;
-    player.onUpdate(() => {
-      if (player.pos.y > height() + 50) {
-        logEvent("fall:off-world", { score });
-        logEvent("game:lose", { reason: "fall", score });
-        go("lose", score);
-      }
-      const halfW = width() / 2;
-      const camX = Math.max(halfW, Math.min(player.pos.x, worldWidth - halfW));
-      camPos(camX, height() / 2);
-    });
-  });
-}
-
-function snapPos(obj) {
-  return { x: Math.round(obj.pos.x), y: Math.round(obj.pos.y) };
+    ctx.fillStyle = COLOURS.text;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.font = "bold 24px monospace";
+    ctx.fillText(`coins: ${this.score}`, 12, 30);
+  }
 }

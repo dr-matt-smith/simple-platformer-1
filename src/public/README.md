@@ -1,6 +1,6 @@
 # Bean's coin run
 
-A tiny Kaplay platformer — collect coins, dodge spikes, double-jump.
+A tiny vanilla-JS platformer — Canvas 2D, no engine, collect coins, dodge spikes.
 
 ## Running locally
 
@@ -22,13 +22,16 @@ static host (or directly) and the game runs with no network dependencies.
 ## Controls
 
 - **&larr; &rarr;** — move
-- **Space** — jump (double-jump in mid-air)
+- **Space** / **&uarr;** — jump (single jump only)
 - **R** — restart
 
 ## Layout
 
-- `src/index.html` — page shell
+- `src/index.html` — page shell with `<canvas id="game">`
 - `src/css/` — `layout.css` (page chrome), `game.css` (canvas styling)
-- `src/js/main.js` — entry point: kaplay init, asset loading, scene registration
-- `src/js/scenes/` — `game.js`, `win.js`, `lose.js`
-- `src/public/assets/` — `bean.png`, `coin.mp3` (see `sources.md` for attribution)
+- `src/js/main.js` — entry point: build the Game, load assets, run the loop
+- `src/js/core/` — `game.js`, `scene.js`, `input.js`, `assets.js`, `aabb.js`
+- `src/js/entities/` — `player.js`, `platform.js`, `coin.js`, `spike.js`
+- `src/js/scenes/` — `title.js`, `game.js`, `win.js`, `lose.js`
+- `src/js/level.js` — ASCII `LEVEL_MAP` + `parseLevel()` builder
+- `src/public/assets/` — `bean.png`, `coin.png`, `spike.png`, `coin.mp3` (see `sources.md`)

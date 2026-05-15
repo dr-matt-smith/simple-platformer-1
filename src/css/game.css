@@ -1,7 +1,12 @@
 #game {
-  /* Kaplay injects a canvas inside this element. */
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 640 / 400;
+  image-rendering: pixelated;
+  background: #181a20;
   border: 1px solid #2a2a2e;
   border-radius: 4px;
-  overflow: hidden;
   box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6);
 }
