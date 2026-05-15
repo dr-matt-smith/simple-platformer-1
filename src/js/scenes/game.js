@@ -1,29 +1,38 @@
 import { Scene } from "../core/scene.js";
 import { CANVAS_W, CANVAS_H, COLOURS } from "../constants.js";
-import { LEVEL_MAP, parseLevel } from "../level.js";
+import { LEVELS, splitLevel, parseLevel } from "../level.js";
 import { rectsOverlap } from "../core/aabb.js";
 import { logEvent, setScene as logSetScene } from "../logger.js";
 import { WinScene }  from "./win.js";
 import { LoseScene } from "./lose.js";
+import { LevelIntroScene } from "./levelIntro.js";
 
 /**
- * Main gameplay. Builds the level fresh on every `enter()` (so restart
- * via R produces clean entity state), drives the player update, and
- * checks the three transition conditions every frame:
+ * Main gameplay for a single level. The level to play is given as an
+ * index into the LEVELS manifest; the layout text was preloaded by
+ * main.js and is parsed fresh on every `enter()` (so R / retry produce
+ * clean entity state). Each frame checks the transition conditions:
  *
- *   - all coins collected   → WinScene
- *   - touched a spike       → LoseScene
- *   - fell below the canvas → LoseScene
+ *   - all coins collected, more levels remain → next LevelIntroScene
+ *   - all coins collected, last level         → WinScene
+ *   - touched a spike / fell below the canvas  → LoseScene (same level)
  *
- * R restarts the scene mid-run. The score HUD is drawn last so it sits
- * above any entity that might pass under the top-left corner.
+ * R restarts the current level (no intro). The score/level HUD is drawn
+ * last so it sits above any entity passing under the top-left corner.
  */
 export class GameScene extends Scene {
+  constructor(game, levelIndex = 0) {
+    super(game);
+    this.levelIndex = levelIndex;
+  }
+
   enter() {
     logSetScene("game");
-    logEvent("scene:enter");
+    logEvent("scene:enter", { level: this.levelIndex + 1 });
 
-    const lvl = parseLevel(LEVEL_MAP);
+    const name = LEVELS[this.levelIndex];
+    const rows = splitLevel(this.game.assets.level(name), name);
+    const lvl  = parseLevel(rows);
     this.player     = lvl.player;
     this.platforms  = lvl.platforms;
     this.coins      = lvl.coins;
@@ -31,7 +40,7 @@ export class GameScene extends Scene {
     this.score      = 0;
     this.totalCoins = this.coins.length;
 
-    logEvent("game:start", { totalCoins: this.totalCoins });
+    logEvent("game:start", { level: this.levelIndex + 1, totalCoins: this.totalCoins });
   }
 
   update(dt) {
@@ -44,8 +53,14 @@ export class GameScene extends Scene {
         this.game.assets.play("coin", { volume: 0.4 });
         logEvent("coin:pickup", { score: this.score, totalCoins: this.totalCoins });
         if (this.score === this.totalCoins) {
-          logEvent("game:win", { score: this.score });
-          this.game.setScene(new WinScene(this.game, this.score));
+          const next = this.levelIndex + 1;
+          if (next < LEVELS.length) {
+            logEvent("level:clear", { level: this.levelIndex + 1 });
+            this.game.setScene(new LevelIntroScene(this.game, next));
+          } else {
+            logEvent("game:win", { score: this.score });
+            this.game.setScene(new WinScene(this.game, this.score));
+          }
           return;
         }
       }
@@ -55,7 +70,7 @@ export class GameScene extends Scene {
       if (rectsOverlap(this.player, s)) {
         logEvent("spike:hit", { score: this.score, pos: this.player.snap() });
         logEvent("game:lose", { reason: "spike", score: this.score });
-        this.game.setScene(new LoseScene(this.game, this.score));
+        this.game.setScene(new LoseScene(this.game, this.score, this.levelIndex));
         return;
       }
     }
@@ -63,13 +78,13 @@ export class GameScene extends Scene {
     if (this.player.y > CANVAS_H + 50) {
       logEvent("fall:off-world", { score: this.score });
       logEvent("game:lose", { reason: "fall", score: this.score });
-      this.game.setScene(new LoseScene(this.game, this.score));
+      this.game.setScene(new LoseScene(this.game, this.score, this.levelIndex));
       return;
     }
 
     if (this.game.input.wasPressed("r")) {
       logEvent("input:restart");
-      this.game.setScene(new GameScene(this.game));
+      this.game.setScene(new GameScene(this.game, this.levelIndex));
     }
   }
 
@@ -86,6 +101,6 @@ export class GameScene extends Scene {
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
     ctx.font = "bold 24px monospace";
-    ctx.fillText(`coins: ${this.score}`, 12, 30);
+    ctx.fillText(`coins: ${this.score}   level: ${this.levelIndex + 1}`, 12, 30);
   }
 }

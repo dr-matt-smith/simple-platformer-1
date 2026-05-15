@@ -149,3 +149,9 @@ These were open questions during design; all are now locked.
   whitespace-counting. (Note: this is row-width leniency only — it does
   not soften the fail-loudly rule above. A row that is too *long*, has
   unknown characters, or a file missing `@` still fails at load.)
+- **Wrong row count fails loudly.** `splitLevel` throws if a file (after
+  dropping one trailing blank line) is not exactly `LEVEL_ROWS` (20)
+  rows. Width is forgiving via padding, but height is not — a short/tall
+  file silently shifts the whole playfield, which is a worse failure
+  than a clear startup error. (Confirmed after implementation; the v5
+  plan had originally left this open.)

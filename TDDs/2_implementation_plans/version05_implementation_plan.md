@@ -311,12 +311,11 @@ Open questions / things to decide while implementing
 - **`LEVELS` placement.** `level.js` (next to the parser) vs
   `constants.js` (all tunables together). Plan assumes `level.js`;
   flip only if it reads more naturally there.
-- **Row-count validation.** `splitLevel` enforces max width but not row
-  count. Both shipped levels are 20 rows; a 19- or 21-row file would
-  still "work" (just shifts the playfield). Decide during step 2 whether
-  to also assert `rows.length === LEVEL_ROWS` — leaning yes, for the same
-  fail-loud reason as width, but it's not in the resolved decisions so
-  confirm before adding.
+- **Row-count validation.** ~~Decide whether to also assert
+  `rows.length === LEVEL_ROWS`.~~ **Resolved: yes.** `splitLevel` throws
+  if a file (after dropping one trailing blank line) is not exactly
+  `LEVEL_ROWS` (20) rows — same fail-loud rationale as over-long rows.
+  Now reflected in the v5 design's Resolved decisions.
 - **Retry shows intro?** Plan routes `LoseScene` retry straight to
   `GameScene` (no "Level N" splash) for fast retry, matching v4's
   lose→game directness. The resolved decisions cover *advancing* into a

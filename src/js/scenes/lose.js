@@ -5,13 +5,14 @@ import { GameScene } from "./game.js";
 
 /**
  * Shown when the player dies (spike or fall). Displays the score and
- * routes SPACE straight into a new GameScene — failure should retry
- * fast, not detour back through the title screen.
+ * routes SPACE straight back into the level they died on — failure
+ * should retry fast, with no title detour and no "Level N" splash.
  */
 export class LoseScene extends Scene {
-  constructor(game, score) {
+  constructor(game, score, levelIndex) {
     super(game);
     this.score = score;
+    this.levelIndex = levelIndex;
   }
 
   enter() {
@@ -21,7 +22,7 @@ export class LoseScene extends Scene {
 
   update() {
     if (this.game.input.wasPressed("space")) {
-      this.game.setScene(new GameScene(this.game));
+      this.game.setScene(new GameScene(this.game, this.levelIndex));
     }
   }
 

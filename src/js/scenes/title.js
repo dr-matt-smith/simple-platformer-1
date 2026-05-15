@@ -1,11 +1,11 @@
 import { Scene } from "../core/scene.js";
 import { CANVAS_W, CANVAS_H, COLOURS } from "../constants.js";
 import { logEvent, setScene as logSetScene } from "../logger.js";
-import { GameScene } from "./game.js";
+import { LevelIntroScene } from "./levelIntro.js";
 
 /**
  * Opening screen. Shows the game name, controls legend, and a "Press
- * SPACE to start" prompt. SPACE transitions to GameScene.
+ * SPACE to start" prompt. SPACE transitions to the level-1 intro.
  *
  * This SPACE press is also the user gesture that unlocks audio
  * playback in modern browsers, so by the time GameScene runs the coin
@@ -19,7 +19,7 @@ export class TitleScene extends Scene {
 
   update() {
     if (this.game.input.wasPressed("space")) {
-      this.game.setScene(new GameScene(this.game));
+      this.game.setScene(new LevelIntroScene(this.game, 0));
     }
   }
 

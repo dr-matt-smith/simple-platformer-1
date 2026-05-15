@@ -33,5 +33,6 @@ static host (or directly) and the game runs with no network dependencies.
 - `src/js/core/` — `game.js`, `scene.js`, `input.js`, `assets.js`, `aabb.js`
 - `src/js/entities/` — `player.js`, `platform.js`, `coin.js`, `spike.js`
 - `src/js/scenes/` — `title.js`, `game.js`, `win.js`, `lose.js`
-- `src/js/level.js` — ASCII `LEVEL_MAP` + `parseLevel()` builder
+- `src/js/level.js` — `LEVELS` manifest, `splitLevel()` + `parseLevel()` builders
+- `src/public/assets/levels/` — `level1.txt`, `level2.txt` (ASCII level layouts)
 - `src/public/assets/` — `bean.png`, `coin.png`, `spike.png`, `coin.mp3` (see `sources.md`)

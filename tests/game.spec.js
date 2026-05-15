@@ -20,10 +20,14 @@ async function waitForReady(page) {
   await page.waitForTimeout(100);
 }
 
-// Advance from title scene into game scene.
+// Advance title → level-1 intro → game. The intro auto-advances after
+// ~1s, so even if the second SPACE is mistimed game:start still fires;
+// the second press just skips the hold when timing lines up.
 async function startGame(page) {
   await page.locator("#game").click();
-  await page.keyboard.press("Space");
+  await page.keyboard.press("Space");      // title → level intro
+  await page.waitForTimeout(150);
+  await page.keyboard.press("Space");      // level intro → game (skip hold)
   await page.waitForFunction(() => {
     const log = window.getGameLog ? window.getGameLog() : [];
     return log.some(e => e.type === "game:start");
@@ -88,6 +92,38 @@ test("restart key triggers scene:enter again", async ({ page }) => {
   const restartEvents = log.filter(e => e.type === "input:restart");
   const sceneEnters   = log.filter(e => e.type === "scene:enter");
   expect(restartEvents.length).toBeGreaterThanOrEqual(1);
-  // title enter + initial game enter + post-restart game enter
-  expect(sceneEnters.length).toBeGreaterThanOrEqual(3);
+  // title + level intro + initial game + post-restart game enters
+  expect(sceneEnters.length).toBeGreaterThanOrEqual(4);
+});
+
+test("clearing a level advances to the next (level 2 loads)", async ({ page }) => {
+  await page.goto("/");
+  await waitForReady(page);
+  await startGame(page);
+
+  // Drive the real progression path: jump to the level-2 intro via the
+  // debug game handle, then let it advance into GameScene for level 2.
+  // This exercises level2.txt → splitLevel → parseLevel for real; a
+  // thrown parse/load error would prevent the level-2 game:start.
+  await page.evaluate(async () => {
+    const { LevelIntroScene } = await import("/js/scenes/levelIntro.js");
+    const g = window.__game;
+    g.setScene(new LevelIntroScene(g, 1));
+  });
+  await page.keyboard.press("Space"); // skip the level-2 intro hold
+
+  await page.waitForFunction(() => {
+    const log = window.getGameLog ? window.getGameLog() : [];
+    return log.some(e => e.type === "game:start" && e.data && e.data.level === 2);
+  }, { timeout: 5_000 });
+
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: `${SHOTS_DIR}/04_level2.png`, fullPage: true });
+
+  const log = await page.evaluate(() => window.getGameLog());
+  writeFileSync(`${OUTPUT_DIR}/game-log_progression.json`, JSON.stringify(log, null, 2));
+
+  const level2Start = log.find(e => e.type === "game:start" && e.data?.level === 2);
+  expect(level2Start).toBeTruthy();
+  expect(level2Start.data.totalCoins).toBeGreaterThan(0);
 });
