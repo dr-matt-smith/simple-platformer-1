@@ -1,5 +1,5 @@
 {
-  "name": "kaplay1_simple_platformer",
+  "name": "simple-platformer-1",
   "version": "1.0.0",
   "description": "Simple Platformer 1 — a tiny vanilla-JS Canvas 2D platformer",
   "main": "index.js",

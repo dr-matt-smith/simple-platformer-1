@@ -16,7 +16,7 @@ const assets = new AssetLoader();
 const input  = new Input();
 
 Promise.all([
-  assets.loadSprite("bean",  "/assets/bean.png"),
+  assets.loadSprite("player", "/assets/player.png"),
   assets.loadSprite("coin",  "/assets/coin.png"),
   assets.loadSprite("spike", "/assets/spike.png"),
   // sound effects are synthesised at runtime (see core/assets.js) — no

@@ -3,7 +3,7 @@ import { resolveAxis } from "../core/aabb.js";
 import { logEvent } from "../logger.js";
 
 /**
- * The controllable bean. An AABB with velocity, gravity, and a single
+ * The controllable player. An AABB with velocity, gravity, and a single
  * jump. Movement is resolved one axis at a time per frame:
  *
  *   1. apply gravity to vy
@@ -104,7 +104,7 @@ export class Player {
   }
 
   draw(ctx, assets) {
-    ctx.drawImage(assets.sprite("bean"), this.x, this.y, this.w, this.h);
+    ctx.drawImage(assets.sprite("player"), this.x, this.y, this.w, this.h);
   }
 
   snap() {

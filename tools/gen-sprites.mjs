@@ -1,6 +1,6 @@
 /**
  * Generates the game's three sprites as original 32x32 RGBA PNGs:
- * bean.png (player), coin.png, spike.png.
+ * player.png, coin.png, spike.png.
  *
  * Pure Node — no dependencies. Shapes are drawn into a 4x supersampled
  * RGBA buffer (premultiplied alpha) and box-downsampled for smooth
@@ -12,7 +12,7 @@
  *
  *   node tools/gen-sprites.mjs
  *
- * It overwrites src/public/assets/{bean,coin,spike}.png in place.
+ * It overwrites src/public/assets/{player,coin,spike}.png in place.
  */
 import { deflateSync } from "node:zlib";
 import { writeFileSync } from "node:fs";
@@ -149,7 +149,7 @@ function encodePNG(rgba) {
 // --- the three sprites ----------------------------------------------------
 // Palette echoes src/js/constants.js COLOURS (accent #ffb84d etc.).
 
-function bean() {
+function player() {
   const b = makeBuf();
   const C = (...a) => a.map((v) => v * SS); // grid coords -> hi-res
   // body: orange blob with a darker rim
@@ -187,7 +187,7 @@ function spike() {
   return resolve(b);
 }
 
-for (const [name, fn] of [["bean", bean], ["coin", coin], ["spike", spike]]) {
+for (const [name, fn] of [["player", player], ["coin", coin], ["spike", spike]]) {
   const file = join(OUT, `${name}.png`);
   writeFileSync(file, encodePNG(fn()));
   console.log(`wrote ${file}`);

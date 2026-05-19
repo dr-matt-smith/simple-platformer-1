@@ -31,7 +31,7 @@ export class TitleScene extends Scene {
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     ctx.font = "bold 44px monospace";
-    ctx.fillText("Bean's Coin Run", CANVAS_W / 2, 110);
+    ctx.fillText("Simple Platformer 1", CANVAS_W / 2, 110);
 
     ctx.fillStyle = COLOURS.text;
     ctx.font = "20px monospace";

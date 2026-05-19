@@ -47,7 +47,7 @@ test("game loads and renders title", async ({ page }) => {
   await page.goto("/");
   await waitForReady(page);
 
-  await expect(page.locator("h1")).toContainText("coin run");
+  await expect(page.locator("h1")).toContainText("Platformer 1");
   await expect(page.locator("canvas#game")).toBeVisible();
 
   await page.screenshot({ path: `${SHOTS_DIR}/01_title.png`, fullPage: true });

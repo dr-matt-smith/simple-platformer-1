@@ -1,6 +1,6 @@
 /**
  * Loads and stores game media. Sprites are HTMLImageElements keyed by
- * short names ("bean", "coin", ...). Levels are raw text files keyed by
+ * short names ("player", "coin", ...). Levels are raw text files keyed by
  * name ("level1", ...), parsed later by the scene that needs them.
  *
  * Sound effects are *synthesised* at runtime with the Web Audio API
