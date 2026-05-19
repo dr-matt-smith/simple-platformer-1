@@ -1,17 +1,18 @@
 {
   "name": "kaplay1_simple_platformer",
   "version": "1.0.0",
-  "description": "",
+  "description": "Simple Platformer 1 — a tiny vanilla-JS Canvas 2D platformer",
   "main": "index.js",
   "scripts": {
     "test": "playwright test",
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "gen:sprites": "node tools/gen-sprites.mjs"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Matt Smith (dr-matt-smith)",
+  "license": "CC-BY-4.0",
   "type": "module",
   "devDependencies": {
     "@playwright/test": "^1.60.0",

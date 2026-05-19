@@ -19,7 +19,8 @@ Promise.all([
   assets.loadSprite("bean",  "/assets/bean.png"),
   assets.loadSprite("coin",  "/assets/coin.png"),
   assets.loadSprite("spike", "/assets/spike.png"),
-  assets.loadSound ("coin",  "/assets/coin.mp3"),
+  // sound effects are synthesised at runtime (see core/assets.js) — no
+  // audio files to preload.
   ...LEVELS.map((n) => assets.loadLevel(n, `/assets/levels/${n}.txt`)),
 ]).then(() => {
   const game = new Game({ canvas, assets, input });
